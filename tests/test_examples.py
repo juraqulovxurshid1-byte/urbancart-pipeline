@@ -33,6 +33,11 @@ def test_expected_stores_new_store():
     assert "S12" in files.expected_stores(LANDING, D("2026-12-04"))
 
 
+def test_expected_stores_closed_store():
+    assert "S13" not in files.expected_stores(LANDING, D("2026-12-08"))
+    assert "S13" in files.expected_stores(LANDING, D("2026-12-07"))
+
+
 def test_sales_ready():
     assert files.sales_ready(LANDING, D("2026-12-06"), 0.8) is True
     assert files.sales_ready(LANDING, D("2026-12-06"), 1.0) is False
