@@ -42,6 +42,8 @@ def test_sales_ready():
     assert files.sales_ready(LANDING, D("2026-12-06"), 0.8) is True
     assert files.sales_ready(LANDING, D("2026-12-06"), 1.0) is False
 
+def test_sales_ready_no_stores():
+    assert files.sales_ready(LANDING, D("2020-01-01"), 0.8) is True
 
 # ---------------------------------------------------------------- T3
 def test_parse_sold_at_formats():
