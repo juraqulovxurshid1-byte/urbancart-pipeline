@@ -11,7 +11,18 @@ TZ = ZoneInfo("Asia/Tashkent")
 def parse_sold_at(text: str) -> dt.datetime:
     """'2026-12-05 14:40:47', '05.12.2026 14:40:47' (Tashkent), '2026-12-05T09:40:47Z',
     '2026-12-05T14:40:47+05:00'  ->  timezone-aware datetime in Asia/Tashkent."""
-    raise NotImplementedError
+    patterns = ["%Y-%m-%d %H:%M:%S", "%d.%m.%Y %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z"]
+    for p in patterns:
+        try:
+            moment = dt.datetime.strptime(text, p)
+            if not moment.tzinfo:
+                aware = moment.replace(tzinfo=TZ)
+            else:
+                aware = moment.astimezone(TZ)
+            return aware
+        except ValueError:
+            continue
+    raise ValueError("nothing matched")
 
 
 def business_date_of(ts: dt.datetime) -> dt.date:
