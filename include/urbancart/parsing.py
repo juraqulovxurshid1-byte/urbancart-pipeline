@@ -21,19 +21,53 @@ def business_date_of(ts: dt.datetime) -> dt.date:
 
 def parse_decimal(text: str) -> Decimal:
     """'12500' -> 12500, '0,848' -> 0.848, '-2' -> -2. Anything else -> ValueError."""
-    raise NotImplementedError
+    number = text
+    if text.startswith("-"):
+        number = text[1:]
 
+    number = number.replace(",", ".")
+    parts = number.split(".")
+
+    if len(parts) > 2:
+        raise ValueError("bad number: " + text)
+
+    for p in parts:
+        if not p.isdigit():
+            raise ValueError("bad number: " + text)
+
+    return Decimal(text.replace(",", "."))
 
 def parse_qty(text: str, unit: str) -> Decimal:
     """Not 0; a whole number when unit == 'pcs'. Negative = refund."""
-    raise NotImplementedError
+    value = parse_decimal(text)
+    if value == 0:
+        raise ValueError("0 is not allowed")
+    if unit == "pcs":
+        if value % 1 == 0:
+            return value
+        else:
+            raise ValueError("Expected whole number")
 
+    return value
 
 def parse_price(text: str) -> Decimal:
     """Greater than 0."""
-    raise NotImplementedError
-
+    price = parse_decimal(text)
+    if price <= 0:
+        raise ValueError("Must be greater than 0")
+    return price
 
 def parse_discount(text: str) -> Decimal:
     """'' -> 0, '0.15' / '0,15' / '15%' -> 0.15. Must be >= 0 and < 1."""
-    raise NotImplementedError
+    if not text:
+        return Decimal("0")
+    if text.endswith("%"):
+        val = text[:-1]
+        dec_val = parse_decimal(val)
+        discount = dec_val/100
+    else:
+        discount = parse_decimal(text)
+
+    if discount < 0 or discount >= 1:
+        raise ValueError("Out of range")
+    return discount
