@@ -90,6 +90,13 @@ def test_reexported_lines_are_wrong_date():
     b = transform.read_sales_file(LANDING / "sales" / "2026-12-06" / "S10.csv", D("2026-12-06"), catalog)
     assert (2, "WRONG_DATE") in b.rejects
 
+def test_duplicates_skipped():
+    catalog = transform.load_catalog(LANDING)
+    b = transform.read_sales_file(LANDING / "sales" / "2026-12-05" / "S02.csv", D("2026-12-05"), catalog)
+    assert b.file_name == "S02.csv"
+    assert b.rows_read == len(b.rows) + len(b.rejects) + b.duplicates
+    assert b.duplicates == 3
+    assert len(b.rows) == 1053
 
 # ---------------------------------------------------------------- T5 (needs a database)
 DSN = os.environ.get("URBANCART_TEST_DSN")
