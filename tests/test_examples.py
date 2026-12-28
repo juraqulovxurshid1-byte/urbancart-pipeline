@@ -70,6 +70,9 @@ def test_numbers():
     with pytest.raises(ValueError):
         parsing.parse_price("0")
 
+def test_business_date_from_utc():
+    result =  parsing.business_date_of(dt.datetime(2026, 12, 5, 23, 30, tzinfo=dt.timezone.utc))
+    assert result == D("2026-12-06")
 
 # ---------------------------------------------------------------- T4
 def test_read_eu_file():
