@@ -120,3 +120,33 @@ def test_load_sales_twice_no_duplicates():
         cur.execute("SELECT count(*) FROM urbancart.sales_lines WHERE business_date = %s", (day,))
         assert cur.fetchone()[0] == sum(len(b.rows) for b in batches.values())
     conn.close()
+
+# ---------------------------------------------------------------- T6
+
+@pytest.mark.skipif(not DSN, reason="set URBANCART_TEST_DSN to run the database tests")
+def test_summary_includes_empty_store():
+    import psycopg2
+    conn = psycopg2.connect(DSN)
+    with conn.cursor() as cur:
+        cur.execute("DROP SCHEMA IF EXISTS urbancart CASCADE")
+    conn.commit()
+    warehouse.create_tables(conn)
+    day = D("2026-12-05")
+    catalog = transform.load_catalog(LANDING)
+    s01 = transform.read_sales_file(LANDING / "sales" / "2026-12-05" / "S01.csv", day, catalog)
+    s02 = transform.read_sales_file(LANDING / "sales" / "2026-12-05" / "S02.csv", day, catalog)
+
+    s02.rows = []
+    warehouse.load_sales(conn, day, {"S01": s01, "S02": s02})
+
+    warehouse.build_daily_summary(conn, day)
+    warehouse.build_daily_summary(conn, day)
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT store_id, receipts, net_amount "
+                    "FROM urbancart.daily_store_sales "
+                    "ORDER BY store_id"
+        )
+        result = cur.fetchall()
+        assert result == [("S01", 309, Decimal("102047038.97")),('S02', 0, Decimal('0.00'))]
+    conn.close()
