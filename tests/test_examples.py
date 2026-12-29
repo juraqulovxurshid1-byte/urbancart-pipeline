@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from urbancart import files, parsing, transform, warehouse
+from urbancart import files, parsing, transform, warehouse, report
 
 LANDING = Path(__file__).resolve().parents[1] / "data" / "landing"
 D = dt.date.fromisoformat
@@ -149,4 +149,29 @@ def test_summary_includes_empty_store():
         )
         result = cur.fetchall()
         assert result == [("S01", 309, Decimal("102047038.97")),('S02', 0, Decimal('0.00'))]
+    conn.close()
+
+# ---------------------------------------------------------------- T7
+
+@pytest.mark.skipif(not DSN, reason="set URBANCART_TEST_DSN to run the database tests")
+def test_quality_and_report():
+    import psycopg2
+    conn = psycopg2.connect(DSN)
+    with conn.cursor() as cur:
+        cur.execute("DROP SCHEMA IF EXISTS urbancart CASCADE")
+    conn.commit()
+    warehouse.create_tables(conn)
+    day = D("2026-12-05")
+    catalog = transform.load_catalog(LANDING)
+    s01 = transform.read_sales_file(LANDING / "sales" / "2026-12-05" / "S01.csv", day, catalog)
+    s02 = transform.read_sales_file(LANDING / "sales" / "2026-12-05" / "S02.csv", day, catalog)
+
+    warehouse.load_sales(conn, day, {"S01": s01, "S02": s02})
+    warehouse.build_daily_summary(conn, day)
+
+    assert warehouse.check_quality(conn, day, 0.05) == []
+    assert warehouse.check_quality(conn, day, 0.0105) == ['HIGH_REJECTS:S01']
+    assert warehouse.check_quality(conn, D("2020-01-01"), 0.04) == ['NO_DATA']
+    result = report.build_report(conn, day, ["S01", "S02", "S04"], {})
+    assert result["missing_stores"] == ["S04"]
     conn.close()
