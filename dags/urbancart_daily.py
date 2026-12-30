@@ -19,3 +19,22 @@ Your pipeline code is the `urbancart` package in include/ (it's on PYTHONPATH):
 from __future__ import annotations
 
 # TODO: T8-T10. Remember: no work at the top level of this file, only the DAG definition.
+from airflow.sdk import DAG
+import pendulum
+from datetime import timedelta
+
+with DAG(
+    dag_id="urbancart_daily",
+    schedule="0 6 * * *",
+    start_date=pendulum.datetime(2026, 12, 2, tz="Asia/Tashkent"),
+    end_date=pendulum.datetime(2026, 12, 15, 6, tz="Asia/Tashkent"),
+    catchup=True,
+    max_active_runs=1,
+    default_args={
+        "owner": "data-team",
+        "retries": 2,
+        "retry_delay": timedelta(minutes=5)
+    },
+    tags=["urbancart"],
+):
+    pass
