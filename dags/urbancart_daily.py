@@ -19,7 +19,7 @@ Your pipeline code is the `urbancart` package in include/ (it's on PYTHONPATH):
 from __future__ import annotations
 
 # TODO: T8-T10. Remember: no work at the top level of this file, only the DAG definition.
-from airflow.sdk import DAG
+from airflow.sdk import DAG, task
 import pendulum
 from datetime import timedelta
 
@@ -37,4 +37,12 @@ with DAG(
     },
     tags=["urbancart"],
 ):
-    pass
+    @task
+    def create_tables():
+        from airflow.providers.postgres.hooks.postgres import PostgresHook
+        from urbancart import warehouse
+
+        hook = PostgresHook(postgres_conn_id="urbancart_dw")
+        conn = hook.get_conn()
+        warehouse.create_tables(conn)
+    create_tables()
