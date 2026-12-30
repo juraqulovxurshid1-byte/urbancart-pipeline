@@ -69,3 +69,32 @@ with DAG(
         poke_interval=timedelta(minutes=10),
         timeout=timedelta(hours=3),
     )
+
+    @task
+    def load_sales(logical_date=None):
+        from urbancart import files, transform
+
+        business_date = get_business_date(logical_date)
+        landing_dir = Variable.get("urbancart_landing_dir", default="/opt/airflow/data/landing")
+        found = files.list_sales_files(landing_dir, business_date)
+        expected = files.expected_stores(landing_dir, business_date)
+        catalog = transform.load_catalog(landing_dir)
+
+        batches = {}
+        for store_id in found:
+            if store_id in expected:
+                batches[store_id] = transform.read_sales_file(found[store_id], business_date, catalog)
+        print(len(batches))
+
+        from urbancart import warehouse
+        from airflow.providers.postgres.hooks.postgres import PostgresHook
+        hook = PostgresHook(postgres_conn_id="urbancart_dw")
+        conn = hook.get_conn()
+        warehouse.load_sales(conn, business_date, batches)
+
+        total = 0
+        for batch in batches.values():
+            total += len(batch.rows)
+
+        return {"business_date": str(business_date), "stores": len(batches), "rows_loaded": total}
+    load_sales()
