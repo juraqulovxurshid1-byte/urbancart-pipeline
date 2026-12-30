@@ -19,9 +19,24 @@ Your pipeline code is the `urbancart` package in include/ (it's on PYTHONPATH):
 from __future__ import annotations
 
 # TODO: T8-T10. Remember: no work at the top level of this file, only the DAG definition.
-from airflow.sdk import DAG, task
+from airflow.sdk import DAG, task, Variable
 import pendulum
 from datetime import timedelta
+from airflow.providers.standard.sensors.python import PythonSensor
+
+def get_business_date(logical_date):
+    local = logical_date.in_timezone("Asia/Tashkent")
+    day = local.date()
+    business_date = day - timedelta(days=1)
+    return business_date
+
+def is_sales_ready(logical_date):
+    from urbancart import files
+    business_date = get_business_date(logical_date)
+    landing_dir = Variable.get("urbancart_landing_dir", default="/opt/airflow/data/landing")
+    min_share = float(Variable.get("urbancart_min_store_share", default=0.8))
+    return files.sales_ready(landing_dir,business_date,min_share)
+
 
 with DAG(
     dag_id="urbancart_daily",
@@ -46,3 +61,11 @@ with DAG(
         conn = hook.get_conn()
         warehouse.create_tables(conn)
     create_tables()
+
+    PythonSensor(
+        task_id="wait_for_sales",
+        python_callable= is_sales_ready,
+        mode="reschedule",
+        poke_interval=timedelta(minutes=10),
+        timeout=timedelta(hours=3),
+    )
