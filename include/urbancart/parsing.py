@@ -11,6 +11,9 @@ TZ = ZoneInfo("Asia/Tashkent")
 def parse_sold_at(text: str) -> dt.datetime:
     """'2026-12-05 14:40:47', '05.12.2026 14:40:47' (Tashkent), '2026-12-05T09:40:47Z',
     '2026-12-05T14:40:47+05:00'  ->  timezone-aware datetime in Asia/Tashkent."""
+    if len(text) not in [19,20,25]:
+        raise ValueError("wrong length")
+
     patterns = ["%Y-%m-%d %H:%M:%S", "%d.%m.%Y %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z"]
     for p in patterns:
         try:
@@ -46,6 +49,9 @@ def parse_decimal(text: str) -> Decimal:
     for p in parts:
         if not p.isdigit():
             raise ValueError("bad number: " + text)
+        for ch in p:
+            if ch not in "0123456789":
+                raise ValueError("bad number: " + text)
 
     return Decimal(text.replace(",", "."))
 

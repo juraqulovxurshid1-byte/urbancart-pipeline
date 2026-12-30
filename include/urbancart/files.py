@@ -23,6 +23,8 @@ def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
 
             parts = file.stem.upper().split("_V")
             store_id = parts[0]
+            if not store_id.startswith("S") or not store_id[1:].isdigit():
+                continue
             if len(parts) == 1:
                 version = 1
             else:
